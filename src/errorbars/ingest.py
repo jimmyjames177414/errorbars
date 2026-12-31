@@ -374,10 +374,6 @@ def load_run(
             f"no scored trials for model {model_key!r} in {directory}. "
             f"{unscored} trial(s) had no matching outcome and {errored} recorded an error."
         )
-    if unscored:
-        notes.append(f"{unscored} trial(s) had no matching outcome and were dropped")
-    if errored:
-        notes.append(f"{errored} trial(s) recorded a provider error and were dropped")
     unresolved_total = skipped["inconclusive"] + skipped["error"]
     if unresolved_total:
         scored_total = sum(len(scores) for items in grouped.values() for scores in items.values())

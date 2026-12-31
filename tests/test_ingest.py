@@ -170,7 +170,7 @@ def test_trials_recording_an_error_are_dropped_and_counted(foreign_copy: Path) -
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     run = load_run(foreign_copy)
-    assert any("provider error" in note for note in run.notes)
+    assert run.dropped_provider_error == 3
 
 
 def test_outcomes_without_a_score_or_passed_field_are_rejected(foreign_copy: Path) -> None:

@@ -269,10 +269,11 @@ def test_dropped_trials_stand_above_the_table_in_every_format(run_dir: Path) -> 
     assert len(payload["effects"]) == 2  # type: ignore[arg-type]
     for text in ("27 trial(s) with a provider error", "4 trial(s) without an outcome"):
         assert text in markdown
-        assert text in screen
+        assert screen.count(text) == 1
         assert screen.index(text) < screen.index("intervention ")
     assert (payload["dropped_provider_error"], payload["dropped_no_outcome"]) == (27, 4)
-    assert "27 trial(s) recorded a provider error" in screen, "the notes are printed as well"
+    assert screen.count("provider error") == 1, "the notes do not say it a second time"
+    assert "control arm is" in screen, "the notes are printed as well"
 
 
 def test_the_legend_names_the_margin_the_verdict_was_measured_against(run_dir: Path) -> None:
