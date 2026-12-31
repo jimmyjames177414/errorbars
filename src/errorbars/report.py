@@ -220,12 +220,13 @@ def render_power(
 ) -> str:
     """The ``errorbars power`` output. Zero config, zero network, zero API key."""
     mde = "not detectable at any size" if math.isnan(result.mde) else f"{_pp_plain(result.mde)} pp"
+    observations = result.n_items * result.repeats
     lines = [
         f"Power analysis  (alpha={result.alpha:g}, power={result.power:.0%}, two-sided, paired)",
         "",
         f"  design              {_count(result.n_items, 'item')} x "
         f"{_count(result.repeats, 'repeat')} "
-        f"= {result.n_items * result.repeats:,} observations per arm",
+        f"= {observations:,} observation{'' if observations == 1 else 's'} per arm",
         f"  baseline            {result.baseline:.1%}",
         f"  ICC (assumed)       {result.icc:.2f}   correlation of repeats within an item",
         f"  pairing r (assumed) {result.pair_corr:.2f}   correlation of item difficulty "

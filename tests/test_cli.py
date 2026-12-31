@@ -62,6 +62,9 @@ def test_power_says_one_repeat_and_two_repeats(capsys: pytest.CaptureFixture[str
         assert f"100 items x {words} =" in out
         assert f"(at {words})" in out
 
+    assert main(["power", "--items", "1", "--repeats", "1"]) == 0
+    assert "= 1 observation per arm" in capsys.readouterr().out
+
 
 def test_power_needs_no_network_no_key_and_no_config(
     capsys: pytest.CaptureFixture[str],
