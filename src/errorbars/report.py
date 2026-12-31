@@ -83,6 +83,13 @@ def _count(number: float, noun: str) -> str:
     return f"{shown} {noun}" + ("" if number == 1 else "s")
 
 
+def _yardstick(analysis: AnalysisResult) -> str:
+    """What a null was measured against: the caller's margin, or the run's own MDE."""
+    if analysis.sesoi is None:
+        return "the MDE"
+    return f"your margin of {analysis.sesoi * 100:g} pp"
+
+
 def _missing_data(run: IngestedRun) -> list[tuple[str, str]]:
     """Everything that is not in the numbers and could have changed a verdict."""
     lines: list[tuple[str, str]] = []
@@ -194,7 +201,7 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
         lines += [
             "",
             "  null      = not significant AND the interval excludes an effect as large as "
-            "the MDE.",
+            f"{_yardstick(analysis)}.",
             f"              {', '.join(e.intervention_id for e in nulls)} did nothing, and this "
             "run was big enough to have seen it.",
         ]
@@ -397,7 +404,7 @@ def write_report_md(path: Path, run: IngestedRun, analysis: AnalysisResult) -> P
         "",
         "- **significant** -- the Holm-adjusted p-value clears alpha.",
         "- **null** -- not significant, *and* the interval excludes an effect as large as "
-        "the MDE. The intervention did nothing and this run was big enough "
+        f"{_yardstick(analysis)}. The intervention did nothing and this run was big enough "
         "to have noticed.",
         "- **UNDERPOWERED** -- not significant, but the interval still admits an effect worth "
         "caring about. Nothing was learned; size the next run with `errorbars power`.",

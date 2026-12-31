@@ -47,6 +47,9 @@ All notable changes to this project are documented here. The format follows
   stands above the table, and the notes are always printed. The same place names a run that
   is not finished (`--max-calls`) and an intervention without one scored trial, which used to
   be missing from the table without a word. `report.md` and `report.json` say it too.
+- With `--sesoi`, the line under the table that explains `null` names your margin. It said the
+  interval excludes an effect as large as the MDE, which is not what the verdict was
+  measured against.
 - "at 1 repeats" is "at 1 repeat".
 - `errorbars power --icc 1 --pair-corr 1` crashed with a `ZeroDivisionError` traceback.
   That pair makes the design factor 0, a zero-variance design with no difference to

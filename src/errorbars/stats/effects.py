@@ -252,6 +252,8 @@ class AnalysisResult:
     family_size: int = 1
     """Number of treatment arms, i.e. the m in both the Holm and Bonferroni
     adjustments."""
+    sesoi: float | None = None
+    """The caller's own margin for a null, or ``None`` when each arm's MDE stood in."""
 
     @property
     def ci_label(self) -> str:
@@ -550,4 +552,5 @@ def analyse_arms(
         simultaneous_ci=simultaneous_ci,
         ci_alpha=ci_alpha,
         family_size=family_size,
+        sesoi=sesoi,
     )

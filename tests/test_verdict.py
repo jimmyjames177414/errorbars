@@ -21,7 +21,7 @@ import pytest
 from errorbars.errors import IngestError
 from errorbars.ingest import _resolve_outcome, load_run
 from errorbars.report import render_analysis_table, write_report_json, write_report_md
-from errorbars.stats.effects import analyse_arms
+from errorbars.stats.effects import Arm, analyse_arms
 
 FOREIGN = Path(__file__).parent / "fixtures" / "foreign_tool_results"
 
@@ -287,6 +287,28 @@ def test_an_unfinished_run_names_what_is_missing(run_dir: Path) -> None:
         assert text in markdown
         assert screen.index(text) < screen.index("intervention ")
     assert (payload["missing_trials"], payload["missing_arms"]) == (240, [gone])
+
+
+def test_the_legend_names_the_margin_the_verdict_was_measured_against(run_dir: Path) -> None:
+    """With --sesoi the verdict uses your margin, and the legend still said "the MDE"."""
+    run = load_run(run_dir)
+    treatments = [*run.treatments, Arm("same-as-control", run.control.scores)]
+    for margin, words in (
+        (0.02, "as large as your margin of 2 pp."),
+        (None, "as large as the MDE"),
+    ):
+        analysis = analyse_arms(
+            run.control,
+            treatments,
+            bootstrap_resamples=500,
+            permutations=500,
+            sesoi=margin,
+        )
+        if margin is not None:
+            assert "null" in [effect.verdict for effect in analysis.effects]
+            assert words in render_analysis_table(run, analysis)
+        markdown = write_report_md(run_dir / "report.md", run, analysis)
+        assert words in markdown.read_text(encoding="utf-8")
 
 
 def test_a_complete_run_reports_nothing_missing(run_dir: Path) -> None:
