@@ -377,7 +377,7 @@ def run_experiment(
             "name": spec.dataset_path.name,
             "sha256": _sha256(spec.dataset_path.read_text(encoding="utf-8")),
             "n_items": len(items),
-            "source": str(spec.dataset_path),
+            "source": _shareable_source(spec.dataset_path),
         },
         "scorer": f"{spec.scorer}:v1",
         "repeats": spec.trials.repeats,
@@ -426,6 +426,18 @@ def run_experiment(
             "Re-run the same command to resume from where it stopped."
         )
     return outcome
+
+
+def _shareable_source(path: Path) -> str:
+    """The path below the working directory, else the bare file name.
+
+    A results directory is a file format for handing to others, and an absolute path
+    publishes the name of the account that made it. The sha256 identifies the dataset.
+    """
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return path.name
 
 
 def _python_version() -> str:
