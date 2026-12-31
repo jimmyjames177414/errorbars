@@ -41,6 +41,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **`errorbars analyze` says on the screen what is not in the numbers.** Trials that recorded
+  a provider error, or that have no outcome, were dropped, and with two or more interventions
+  the terminal did not mention them, while they can turn a verdict round. Their number now
+  stands above the table, and the notes are always printed. The same place names a run that
+  is not finished (`--max-calls`) and an intervention without one scored trial, which used to
+  be missing from the table without a word. `report.md` and `report.json` say it too.
 - `errorbars power --icc 1 --pair-corr 1` crashed with a `ZeroDivisionError` traceback.
   That pair makes the design factor 0, a zero-variance design with no difference to
   detect, so `effective_n` and `power_analysis` now raise a `ValueError` that says so and

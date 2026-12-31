@@ -77,6 +77,36 @@ def _table(headers: list[str], rows: list[list[str]], aligns: str) -> str:
     return "\n".join(out)
 
 
+def _missing_data(run: IngestedRun) -> list[tuple[str, str]]:
+    """Everything that is not in the numbers and could have changed a verdict."""
+    lines: list[tuple[str, str]] = []
+    if run.skipped_unresolved:
+        lines.append(
+            (
+                "UNRESOLVED",
+                f"{run.skipped_inconclusive} inconclusive + {run.skipped_error} error "
+                "trial(s) skipped, excluded from every rate",
+            )
+        )
+    for count, what in (
+        (run.dropped_provider_error, "with a provider error"),
+        (run.dropped_no_outcome, "without an outcome"),
+    ):
+        if count:
+            lines.append(
+                ("DROPPED", f"{count:,} trial(s) {what}, excluded from every rate and verdict")
+            )
+    if run.missing_trials:
+        lines.append(
+            ("UNFINISHED", f"{run.missing_trials:,} of the trials the manifest plans are not here")
+        )
+    if run.missing_arms:
+        lines.append(
+            ("NO VERDICT", f"{', '.join(run.missing_arms)}: declared, but not one scored trial")
+        )
+    return lines
+
+
 def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
     """The main ``errorbars analyze`` output."""
     headers = [
@@ -113,13 +143,9 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
         f"  design        {run.n_items} items x {run.repeats:g} repeats,"
         f" alpha={analysis.alpha:g}, power={analysis.power:.0%}",
     ]
-    if run.skipped_unresolved:
-        # Above the table on purpose. If a large share of a run never resolved, that has
-        # to be known before any effect size below is read, not discovered in a footnote.
-        lines.append(
-            f"  UNRESOLVED    {run.skipped_inconclusive} inconclusive + "
-            f"{run.skipped_error} error trial(s) skipped, excluded from every rate"
-        )
+    # Above the table on purpose. If a large share of a run is not in the numbers, that has to
+    # be known before any effect size below is read, not discovered in a footnote.
+    lines += [f"  {label:<14}{text}" for label, text in _missing_data(run)]
     lines += [
         "",
         _table(headers, rows, "lrrrrrl"),
@@ -175,11 +201,11 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
             "nothing. Use `errorbars power` to size a run that would.",
         ]
 
-    if analysis.notes:
+    notes = run.notes + analysis.notes
+    if notes:
         lines.append("")
         lines.append("  notes")
-        for note in run.notes + analysis.notes:
-            lines.append(f"    - {note}")
+        lines.extend(f"    - {note}" for note in notes)
 
     return "\n".join(lines)
 
@@ -277,6 +303,10 @@ def write_report_json(path: Path, run: IngestedRun, analysis: AnalysisResult) ->
         "repeats": run.repeats,
         "skipped_inconclusive": run.skipped_inconclusive,
         "skipped_error": run.skipped_error,
+        "dropped_provider_error": run.dropped_provider_error,
+        "dropped_no_outcome": run.dropped_no_outcome,
+        "missing_trials": run.missing_trials,
+        "missing_arms": run.missing_arms,
         "statistics": {
             "alpha": analysis.alpha,
             "power": analysis.power,
@@ -324,15 +354,7 @@ def write_report_md(path: Path, run: IngestedRun, analysis: AnalysisResult) -> P
         f"- control arm: `{analysis.control_id}`, {control_rate:.1%} correct",
         f"- design: {run.n_items} items x {run.repeats:g} repeats, "
         f"alpha = {analysis.alpha:g}, target power = {analysis.power:.0%}",
-        *(
-            [
-                f"- **unresolved: {run.skipped_inconclusive} inconclusive + "
-                f"{run.skipped_error} error trial(s) skipped**, excluded from every rate "
-                "and denominator"
-            ]
-            if run.skipped_unresolved
-            else []
-        ),
+        *(f"- **{label.lower()}: {text}**" for label, text in _missing_data(run)),
         f"- intervals: percentile bootstrap over items, "
         f"{analysis.bootstrap_resamples:,} resamples, paired, "
         + (

@@ -245,6 +245,57 @@ def test_no_tally_and_no_noise_when_everything_resolved() -> None:
     assert "UNRESOLVED" not in render_analysis_table(run, analysis)
 
 
+def _analysed(run_dir: Path) -> tuple[str, str, dict[str, object]]:
+    """The terminal text, report.md and report.json of one directory."""
+    run = load_run(run_dir)
+    analysis = analyse_arms(run.control, run.treatments, bootstrap_resamples=500, permutations=500)
+    markdown = write_report_md(run_dir / "report.md", run, analysis).read_text(encoding="utf-8")
+    payload = write_report_json(run_dir / "report.json", run, analysis).read_text(encoding="utf-8")
+    return render_analysis_table(run, analysis), markdown, json.loads(payload)
+
+
+def test_dropped_trials_stand_above_the_table_in_every_format(run_dir: Path) -> None:
+    """300 of 1,000 control trials once vanished from the screen, and two verdicts moved."""
+    trials = run_dir / "trials.jsonl"
+    records = [json.loads(line) for line in trials.read_text(encoding="utf-8").splitlines()]
+    for index in range(1, 80, 3):
+        records[index]["error"] = "connection refused"
+    trials.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    outcomes = run_dir / "outcomes.jsonl"
+    kept = outcomes.read_text(encoding="utf-8").splitlines()[:-4]
+    outcomes.write_text("\n".join(kept) + "\n", encoding="utf-8")
+
+    screen, markdown, payload = _analysed(run_dir)
+    assert len(payload["effects"]) == 2  # type: ignore[arg-type]
+    for text in ("27 trial(s) with a provider error", "4 trial(s) without an outcome"):
+        assert text in markdown
+        assert text in screen
+        assert screen.index(text) < screen.index("intervention ")
+    assert (payload["dropped_provider_error"], payload["dropped_no_outcome"]) == (27, 4)
+    assert "27 trial(s) recorded a provider error" in screen, "the notes are printed as well"
+
+
+def test_an_unfinished_run_names_what_is_missing(run_dir: Path) -> None:
+    trials = run_dir / "trials.jsonl"
+    lines = trials.read_text(encoding="utf-8").splitlines()
+    gone = json.loads(lines[-1])["intervention_id"]
+    kept = [line for line in lines if json.loads(line)["intervention_id"] != gone]
+    trials.write_text("\n".join(kept) + "\n", encoding="utf-8")
+
+    screen, markdown, payload = _analysed(run_dir)
+    for text in ("240 of the trials the manifest plans are not here", f"{gone}: declared, but"):
+        assert text in markdown
+        assert screen.index(text) < screen.index("intervention ")
+    assert (payload["missing_trials"], payload["missing_arms"]) == (240, [gone])
+
+
+def test_a_complete_run_reports_nothing_missing(run_dir: Path) -> None:
+    screen, _, payload = _analysed(run_dir)
+    assert payload["missing_trials"] == 0
+    for label in ("DROPPED", "UNFINISHED", "NO VERDICT"):
+        assert label not in screen
+
+
 def test_a_0_1_1_manifest_reads_without_a_best_effort_warning(run_dir: Path) -> None:
     manifest_path = run_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

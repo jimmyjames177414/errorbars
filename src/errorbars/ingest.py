@@ -181,6 +181,14 @@ class IngestedRun:
     """Trials whose verdict was ``inconclusive``. Excluded from every rate."""
     skipped_error: int = 0
     """Trials whose verdict was ``error``. Excluded from every rate."""
+    dropped_provider_error: int = 0
+    """Trials that recorded a provider error. Excluded from every rate."""
+    dropped_no_outcome: int = 0
+    """Trials that no outcome belongs to. Excluded from every rate."""
+    missing_trials: int = 0
+    """Trials the manifest plans and ``trials.jsonl`` does not hold: an unfinished run."""
+    missing_arms: list[str] = field(default_factory=list)
+    """Declared interventions without a single scored trial, so without a row or a verdict."""
 
     @property
     def skipped_unresolved(self) -> int:
@@ -241,6 +249,16 @@ def _resolve_control(
         f"present: {', '.join(arm_ids)}. Name one with --control, or add "
         "'control_intervention_id' to manifest.json."
     )
+
+
+def _planned_trials(manifest: dict[str, Any], arms: int) -> int:
+    """How many trials per model the manifest promises, or 0 when it does not say."""
+    dataset = manifest.get("dataset")
+    n_items = dataset.get("n_items") if isinstance(dataset, dict) else None
+    repeats = manifest.get("repeats")
+    if not isinstance(n_items, int) or not isinstance(repeats, int):
+        return 0
+    return n_items * repeats * arms
 
 
 def load_run(
@@ -405,6 +423,11 @@ def load_run(
             f"design calculations use the mean, {mean_repeats:.2f}"
         )
 
+    declared = {str(entry["id"]) for entry in interventions if entry.get("id") is not None}
+    missing_arms = sorted(declared - set(grouped))
+    present = sum(1 for trial in trials if _model_key(trial) == model_key)
+    missing_trials = max(0, _planned_trials(manifest, len(declared)) - present)
+
     scorer = str(manifest.get("scorer", "unknown"))
 
     return IngestedRun(
@@ -423,4 +446,8 @@ def load_run(
         notes=notes,
         skipped_inconclusive=skipped["inconclusive"],
         skipped_error=skipped["error"],
+        dropped_provider_error=errored,
+        dropped_no_outcome=unscored,
+        missing_trials=missing_trials,
+        missing_arms=missing_arms,
     )
