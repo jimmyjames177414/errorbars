@@ -12,6 +12,10 @@
 
 </div>
 
+https://github.com/user-attachments/assets/21d44c32-2948-4828-945a-64939b063980
+
+<p align="center"><sub>76 seconds: a new prompt beats the old one, loses the next run, and turns out to be the same prompt. Then <code>errorbars</code> says which wins are real. The AI in it is the simulator that ships here; every number comes from a real run of the tool. The voices are computer-made.</sub></p>
+
 ---
 
 **This project caught itself doing bad statistics.** Partway through building it, `errorbars
