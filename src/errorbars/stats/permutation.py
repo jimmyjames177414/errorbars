@@ -47,14 +47,19 @@ class PermutationResult(NamedTuple):
 
 
 def _sign_matrix(n: int, size: int, rng: np.random.Generator) -> npt.NDArray[np.float64]:
-    return rng.integers(0, 2, size=(size, n)).astype(np.float64) * 2.0 - 1.0
+    # Named rather than returned directly: newer numpy stubs type this arithmetic as Any.
+    signs: npt.NDArray[np.float64] = (
+        rng.integers(0, 2, size=(size, n)).astype(np.float64) * 2.0 - 1.0
+    )
+    return signs
 
 
 def _exact_sign_matrix(n: int) -> npt.NDArray[np.float64]:
     """All 2**n sign vectors, for small n where exhaustive enumeration is cheap."""
     codes = np.arange(2**n, dtype=np.uint32)[:, None]
     bits = (codes >> np.arange(n, dtype=np.uint32)) & 1
-    return bits.astype(np.float64) * 2.0 - 1.0
+    signs: npt.NDArray[np.float64] = bits.astype(np.float64) * 2.0 - 1.0
+    return signs
 
 
 def paired_permutation_test(

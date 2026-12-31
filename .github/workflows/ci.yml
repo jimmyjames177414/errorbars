@@ -43,7 +43,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Create the environment
-        run: uv venv
+        # --clear: setup-uv has already made one for the matrix version.
+        run: uv venv --clear
 
       - name: Install
         run: uv pip install -e ".[dev]"
