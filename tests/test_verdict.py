@@ -275,20 +275,6 @@ def test_dropped_trials_stand_above_the_table_in_every_format(run_dir: Path) -> 
     assert "27 trial(s) recorded a provider error" in screen, "the notes are printed as well"
 
 
-def test_an_unfinished_run_names_what_is_missing(run_dir: Path) -> None:
-    trials = run_dir / "trials.jsonl"
-    lines = trials.read_text(encoding="utf-8").splitlines()
-    gone = json.loads(lines[-1])["intervention_id"]
-    kept = [line for line in lines if json.loads(line)["intervention_id"] != gone]
-    trials.write_text("\n".join(kept) + "\n", encoding="utf-8")
-
-    screen, markdown, payload = _analysed(run_dir)
-    for text in ("240 of the trials the manifest plans are not here", f"{gone}: declared, but"):
-        assert text in markdown
-        assert screen.index(text) < screen.index("intervention ")
-    assert (payload["missing_trials"], payload["missing_arms"]) == (240, [gone])
-
-
 def test_the_legend_names_the_margin_the_verdict_was_measured_against(run_dir: Path) -> None:
     """With --sesoi the verdict uses your margin, and the legend still said "the MDE"."""
     run = load_run(run_dir)
@@ -311,11 +297,9 @@ def test_the_legend_names_the_margin_the_verdict_was_measured_against(run_dir: P
         assert words in markdown.read_text(encoding="utf-8")
 
 
-def test_a_complete_run_reports_nothing_missing(run_dir: Path) -> None:
-    screen, _, payload = _analysed(run_dir)
-    assert payload["missing_trials"] == 0
-    for label in ("DROPPED", "UNFINISHED", "NO VERDICT"):
-        assert label not in screen
+def test_a_complete_run_reports_nothing_dropped(run_dir: Path) -> None:
+    screen, _, _ = _analysed(run_dir)
+    assert "DROPPED" not in screen
 
 
 def test_a_0_1_1_manifest_reads_without_a_best_effort_warning(run_dir: Path) -> None:

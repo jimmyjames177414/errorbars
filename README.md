@@ -187,8 +187,7 @@ package imports this one.
 
 It also handles the case a boolean cannot: an outcome marked `inconclusive` or `error` is
 skipped, counted and reported above the table, never scored and never folded into a
-denominator. The same place names trials that failed with a provider error or have no outcome,
-the missing part of an unfinished run, and an intervention without one scored trial.
+denominator. The same place names trials that failed with a provider error or have no outcome.
 
 That is not a formality. On the shipped fixture with a tenth of the trials unresolved,
 squashing them into `passed: false` moves the headline rate by **7.3 percentage points**
@@ -310,7 +309,7 @@ arithmetic is checked against things outside this codebase, not against its own 
 
 ```console
 $ uv run pytest -q -m "not live"
-286 passed, 1 deselected
+285 passed, 1 deselected
 
 $ uv run pytest tests/test_bootstrap.py -q -s -m slow
 single-arm mean coverage: 94.9% over 1000 simulations

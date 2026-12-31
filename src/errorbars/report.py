@@ -109,14 +109,6 @@ def _missing_data(run: IngestedRun) -> list[tuple[str, str]]:
             lines.append(
                 ("DROPPED", f"{count:,} trial(s) {what}, excluded from every rate and verdict")
             )
-    if run.missing_trials:
-        lines.append(
-            ("UNFINISHED", f"{run.missing_trials:,} of the trials the manifest plans are not here")
-        )
-    if run.missing_arms:
-        lines.append(
-            ("NO VERDICT", f"{', '.join(run.missing_arms)}: declared, but not one scored trial")
-        )
     return lines
 
 
@@ -319,8 +311,6 @@ def write_report_json(path: Path, run: IngestedRun, analysis: AnalysisResult) ->
         "skipped_error": run.skipped_error,
         "dropped_provider_error": run.dropped_provider_error,
         "dropped_no_outcome": run.dropped_no_outcome,
-        "missing_trials": run.missing_trials,
-        "missing_arms": run.missing_arms,
         "statistics": {
             "alpha": analysis.alpha,
             "power": analysis.power,
