@@ -77,6 +77,12 @@ def _table(headers: list[str], rows: list[list[str]], aligns: str) -> str:
     return "\n".join(out)
 
 
+def _count(number: float, noun: str) -> str:
+    """``1 repeat``, ``5 repeats``."""
+    shown = f"{number:g}" if isinstance(number, float) else str(number)
+    return f"{shown} {noun}" + ("" if number == 1 else "s")
+
+
 def _missing_data(run: IngestedRun) -> list[tuple[str, str]]:
     """Everything that is not in the numbers and could have changed a verdict."""
     lines: list[tuple[str, str]] = []
@@ -140,7 +146,7 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
         f"  scorer        {run.scorer}",
         f"  control       {analysis.control_id}"
         + (f"  ({control.control_rate:.1%} correct)" if control else ""),
-        f"  design        {run.n_items} items x {run.repeats:g} repeats,"
+        f"  design        {_count(run.n_items, 'item')} x {_count(run.repeats, 'repeat')},"
         f" alpha={analysis.alpha:g}, power={analysis.power:.0%}",
     ]
     # Above the table on purpose. If a large share of a run is not in the numbers, that has to
@@ -218,7 +224,8 @@ def render_power(
     lines = [
         f"Power analysis  (alpha={result.alpha:g}, power={result.power:.0%}, two-sided, paired)",
         "",
-        f"  design              {result.n_items} items x {result.repeats} repeats "
+        f"  design              {_count(result.n_items, 'item')} x "
+        f"{_count(result.repeats, 'repeat')} "
         f"= {result.n_items * result.repeats:,} observations per arm",
         f"  baseline            {result.baseline:.1%}",
         f"  ICC (assumed)       {result.icc:.2f}   correlation of repeats within an item",
@@ -233,7 +240,7 @@ def render_power(
     if result.target_effect is not None and result.items_for_target is not None:
         lines.append(
             f"  to detect {result.target_effect * 100:.1f} pp you need    "
-            f"~{result.items_for_target:,} items (at {result.repeats} repeats)"
+            f"~{result.items_for_target:,} items (at {_count(result.repeats, 'repeat')})"
         )
 
     if not math.isnan(result.mde):
@@ -352,7 +359,7 @@ def write_report_md(path: Path, run: IngestedRun, analysis: AnalysisResult) -> P
         f"- model: `{run.model_key}`",
         f"- scorer: `{run.scorer}`",
         f"- control arm: `{analysis.control_id}`, {control_rate:.1%} correct",
-        f"- design: {run.n_items} items x {run.repeats:g} repeats, "
+        f"- design: {_count(run.n_items, 'item')} x {_count(run.repeats, 'repeat')}, "
         f"alpha = {analysis.alpha:g}, target power = {analysis.power:.0%}",
         *(f"- **{label.lower()}: {text}**" for label, text in _missing_data(run)),
         f"- intervals: percentile bootstrap over items, "
@@ -389,8 +396,9 @@ def write_report_md(path: Path, run: IngestedRun, analysis: AnalysisResult) -> P
         "## How to read the verdict",
         "",
         "- **significant** -- the Holm-adjusted p-value clears alpha.",
-        "- **null** -- not significant, *and* the interval excludes an effect as large as the "
-        "MDE. The intervention did nothing and this run was big enough to have noticed.",
+        "- **null** -- not significant, *and* the interval excludes an effect as large as "
+        "the MDE. The intervention did nothing and this run was big enough "
+        "to have noticed.",
         "- **UNDERPOWERED** -- not significant, but the interval still admits an effect worth "
         "caring about. Nothing was learned; size the next run with `errorbars power`.",
         "",

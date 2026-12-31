@@ -48,7 +48,7 @@ $ errorbars power --items 200 --repeats 1 --baseline 0.80 --icc 0 --no-sensitivi
 
 Power analysis  (alpha=0.05, power=80%, two-sided, paired)
 
-  design              200 items x 1 repeats = 200 observations per arm
+  design              200 items x 1 repeat = 200 observations per arm
   baseline            80.0%
   ICC (assumed)       0.00   correlation of repeats within an item
   pairing r (assumed) 0.00   correlation of item difficulty across arms

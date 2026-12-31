@@ -55,6 +55,14 @@ def workspace(tmp_path: Path) -> Path:
 # --------------------------------------------------------------------------------------
 
 
+def test_power_says_one_repeat_and_two_repeats(capsys: pytest.CaptureFixture[str]) -> None:
+    for repeats, words in (("1", "1 repeat"), ("2", "2 repeats")):
+        assert main(["power", "--items", "100", "--repeats", repeats, "--detect", "3pp"]) == 0
+        out = capsys.readouterr().out
+        assert f"100 items x {words} =" in out
+        assert f"(at {words})" in out
+
+
 def test_power_needs_no_network_no_key_and_no_config(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -84,7 +92,7 @@ def test_power_defaults_produce_a_usable_answer(capsys: pytest.CaptureFixture[st
     """`errorbars power` with no arguments at all has to say something sensible."""
     assert main(["power"]) == 0
     out = capsys.readouterr().out
-    assert "200 items x 1 repeats" in out
+    assert "200 items x 1 repeat" in out
     assert "pp" in out
 
 
