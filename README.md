@@ -12,6 +12,10 @@
 
 </div>
 
+https://github.com/user-attachments/assets/21d44c32-2948-4828-945a-64939b063980
+
+<p align="center"><sub>76 seconds: a new prompt beats the old one, loses the next run, and turns out to be the same prompt. Then <code>errorbars</code> says which wins are real. The AI in it is the simulator that ships here; every number comes from a real run of the tool. The voices are computer-made.</sub></p>
+
 ---
 
 **This project caught itself doing bad statistics.** Partway through building it, `errorbars
@@ -106,6 +110,9 @@ strip-articles     -2.3pp             [-4.6, -0.1]    0.050                  0.0
 
   UNDERPOWERED = not significant, but the interval still admits an effect worth caring about.
               strip-articles taught you nothing. Use `errorbars power` to size a run that would.
+
+  notes
+    - control arm is 'control' (declared in manifest.control_intervention_id)
 ```
 
 Look at rows two and three. Both fail to reach significance. In any other tool they would
@@ -184,7 +191,7 @@ package imports this one.
 
 It also handles the case a boolean cannot: an outcome marked `inconclusive` or `error` is
 skipped, counted and reported above the table, never scored and never folded into a
-denominator.
+denominator. The same place names trials that failed with a provider error or have no outcome.
 
 That is not a formality. On the shipped fixture with a tenth of the trials unresolved,
 squashing them into `passed: false` moves the headline rate by **7.3 percentage points**
@@ -306,7 +313,7 @@ arithmetic is checked against things outside this codebase, not against its own 
 
 ```console
 $ uv run pytest -q -m "not live"
-274 passed, 1 deselected
+285 passed, 1 deselected
 
 $ uv run pytest tests/test_bootstrap.py -q -s -m slow
 single-arm mean coverage: 94.9% over 1000 simulations

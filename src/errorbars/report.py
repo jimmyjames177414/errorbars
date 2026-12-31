@@ -77,6 +77,41 @@ def _table(headers: list[str], rows: list[list[str]], aligns: str) -> str:
     return "\n".join(out)
 
 
+def _count(number: float, noun: str) -> str:
+    """``1 repeat``, ``5 repeats``."""
+    shown = f"{number:g}" if isinstance(number, float) else str(number)
+    return f"{shown} {noun}" + ("" if number == 1 else "s")
+
+
+def _yardstick(analysis: AnalysisResult) -> str:
+    """What a null was measured against: the caller's margin, or the run's own MDE."""
+    if analysis.sesoi is None:
+        return "the MDE"
+    return f"your margin of {analysis.sesoi * 100:g} pp"
+
+
+def _missing_data(run: IngestedRun) -> list[tuple[str, str]]:
+    """Everything that is not in the numbers and could have changed a verdict."""
+    lines: list[tuple[str, str]] = []
+    if run.skipped_unresolved:
+        lines.append(
+            (
+                "UNRESOLVED",
+                f"{run.skipped_inconclusive} inconclusive + {run.skipped_error} error "
+                "trial(s) skipped, excluded from every rate",
+            )
+        )
+    for count, what in (
+        (run.dropped_provider_error, "with a provider error"),
+        (run.dropped_no_outcome, "without an outcome"),
+    ):
+        if count:
+            lines.append(
+                ("DROPPED", f"{count:,} trial(s) {what}, excluded from every rate and verdict")
+            )
+    return lines
+
+
 def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
     """The main ``errorbars analyze`` output."""
     headers = [
@@ -110,16 +145,12 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
         f"  scorer        {run.scorer}",
         f"  control       {analysis.control_id}"
         + (f"  ({control.control_rate:.1%} correct)" if control else ""),
-        f"  design        {run.n_items} items x {run.repeats:g} repeats,"
+        f"  design        {_count(run.n_items, 'item')} x {_count(run.repeats, 'repeat')},"
         f" alpha={analysis.alpha:g}, power={analysis.power:.0%}",
     ]
-    if run.skipped_unresolved:
-        # Above the table on purpose. If a large share of a run never resolved, that has
-        # to be known before any effect size below is read, not discovered in a footnote.
-        lines.append(
-            f"  UNRESOLVED    {run.skipped_inconclusive} inconclusive + "
-            f"{run.skipped_error} error trial(s) skipped, excluded from every rate"
-        )
+    # Above the table on purpose. If a large share of a run is not in the numbers, that has to
+    # be known before any effect size below is read, not discovered in a footnote.
+    lines += [f"  {label:<14}{text}" for label, text in _missing_data(run)]
     lines += [
         "",
         _table(headers, rows, "lrrrrrl"),
@@ -162,7 +193,7 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
         lines += [
             "",
             "  null      = not significant AND the interval excludes an effect as large as "
-            "the MDE.",
+            f"{_yardstick(analysis)}.",
             f"              {', '.join(e.intervention_id for e in nulls)} did nothing, and this "
             "run was big enough to have seen it.",
         ]
@@ -175,11 +206,11 @@ def render_analysis_table(run: IngestedRun, analysis: AnalysisResult) -> str:
             "nothing. Use `errorbars power` to size a run that would.",
         ]
 
-    if analysis.notes:
+    notes = run.notes + analysis.notes
+    if notes:
         lines.append("")
         lines.append("  notes")
-        for note in run.notes + analysis.notes:
-            lines.append(f"    - {note}")
+        lines.extend(f"    - {note}" for note in notes)
 
     return "\n".join(lines)
 
@@ -189,11 +220,13 @@ def render_power(
 ) -> str:
     """The ``errorbars power`` output. Zero config, zero network, zero API key."""
     mde = "not detectable at any size" if math.isnan(result.mde) else f"{_pp_plain(result.mde)} pp"
+    observations = result.n_items * result.repeats
     lines = [
         f"Power analysis  (alpha={result.alpha:g}, power={result.power:.0%}, two-sided, paired)",
         "",
-        f"  design              {result.n_items} items x {result.repeats} repeats "
-        f"= {result.n_items * result.repeats:,} observations per arm",
+        f"  design              {_count(result.n_items, 'item')} x "
+        f"{_count(result.repeats, 'repeat')} "
+        f"= {observations:,} observation{'' if observations == 1 else 's'} per arm",
         f"  baseline            {result.baseline:.1%}",
         f"  ICC (assumed)       {result.icc:.2f}   correlation of repeats within an item",
         f"  pairing r (assumed) {result.pair_corr:.2f}   correlation of item difficulty "
@@ -207,7 +240,7 @@ def render_power(
     if result.target_effect is not None and result.items_for_target is not None:
         lines.append(
             f"  to detect {result.target_effect * 100:.1f} pp you need    "
-            f"~{result.items_for_target:,} items (at {result.repeats} repeats)"
+            f"~{result.items_for_target:,} items (at {_count(result.repeats, 'repeat')})"
         )
 
     if not math.isnan(result.mde):
@@ -277,6 +310,8 @@ def write_report_json(path: Path, run: IngestedRun, analysis: AnalysisResult) ->
         "repeats": run.repeats,
         "skipped_inconclusive": run.skipped_inconclusive,
         "skipped_error": run.skipped_error,
+        "dropped_provider_error": run.dropped_provider_error,
+        "dropped_no_outcome": run.dropped_no_outcome,
         "statistics": {
             "alpha": analysis.alpha,
             "power": analysis.power,
@@ -322,17 +357,9 @@ def write_report_md(path: Path, run: IngestedRun, analysis: AnalysisResult) -> P
         f"- model: `{run.model_key}`",
         f"- scorer: `{run.scorer}`",
         f"- control arm: `{analysis.control_id}`, {control_rate:.1%} correct",
-        f"- design: {run.n_items} items x {run.repeats:g} repeats, "
+        f"- design: {_count(run.n_items, 'item')} x {_count(run.repeats, 'repeat')}, "
         f"alpha = {analysis.alpha:g}, target power = {analysis.power:.0%}",
-        *(
-            [
-                f"- **unresolved: {run.skipped_inconclusive} inconclusive + "
-                f"{run.skipped_error} error trial(s) skipped**, excluded from every rate "
-                "and denominator"
-            ]
-            if run.skipped_unresolved
-            else []
-        ),
+        *(f"- **{label.lower()}: {text}**" for label, text in _missing_data(run)),
         f"- intervals: percentile bootstrap over items, "
         f"{analysis.bootstrap_resamples:,} resamples, paired, "
         + (
@@ -367,8 +394,9 @@ def write_report_md(path: Path, run: IngestedRun, analysis: AnalysisResult) -> P
         "## How to read the verdict",
         "",
         "- **significant** -- the Holm-adjusted p-value clears alpha.",
-        "- **null** -- not significant, *and* the interval excludes an effect as large as the "
-        "MDE. The intervention did nothing and this run was big enough to have noticed.",
+        "- **null** -- not significant, *and* the interval excludes an effect as large as "
+        f"{_yardstick(analysis)}. The intervention did nothing and this run was big enough "
+        "to have noticed.",
         "- **UNDERPOWERED** -- not significant, but the interval still admits an effect worth "
         "caring about. Nothing was learned; size the next run with `errorbars power`.",
         "",

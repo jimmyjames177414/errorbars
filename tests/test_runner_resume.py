@@ -230,3 +230,20 @@ def test_outcomes_line_up_with_trials(workspace: Path) -> None:
         for line in (results / "outcomes.jsonl").read_text(encoding="utf-8").splitlines()
     }
     assert outcome_ids == trial_ids
+
+
+def test_no_result_file_holds_the_path_of_the_folder_above(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The dataset path was written in full, with the home folder and so the account name."""
+    spec, _ = load_spec(workspace / "experiment.yaml")
+    items = load_dataset(spec.dataset_path)
+    elsewhere = workspace / "elsewhere"
+    elsewhere.mkdir()
+    for folder, expected in ((workspace, "data.jsonl"), (elsewhere, "data.jsonl")):
+        monkeypatch.chdir(folder)
+        run_experiment(spec, items, folder / "results")
+        written = [path.read_text(encoding="utf-8") for path in (folder / "results").iterdir()]
+        assert not [text for text in written if workspace.name in text]
+        manifest = json.loads((folder / "results" / "manifest.json").read_text(encoding="utf-8"))
+        assert manifest["dataset"]["source"] == expected

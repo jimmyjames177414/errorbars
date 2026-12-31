@@ -41,6 +41,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **`errorbars analyze` says on the screen what is not in the numbers.** Trials that recorded
+  a provider error, or that have no outcome, were dropped, and with two or more interventions
+  the terminal did not mention them, while they can turn a verdict round. Their number now
+  stands above the table, and the notes are always printed. `report.md` and `report.json` say
+  it too.
+- With `--sesoi`, the line under the table that explains `null` names your margin. It said the
+  interval excludes an effect as large as the MDE, which is not what the verdict was
+  measured against.
+- `manifest.json` no longer holds the full path of the dataset, and with it the name of your
+  home folder. It holds the path below the folder you ran in, or the file name. **Results you
+  already shared may carry the old path** under `dataset.source`.
+- "at 1 repeats" is "at 1 repeat", and "1 observations" is "1 observation".
 - `errorbars power --icc 1 --pair-corr 1` crashed with a `ZeroDivisionError` traceback.
   That pair makes the design factor 0, a zero-variance design with no difference to
   detect, so `effective_n` and `power_analysis` now raise a `ValueError` that says so and
